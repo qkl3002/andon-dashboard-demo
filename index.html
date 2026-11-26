@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>工厂安灯看板 Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0a0e13;
+        --bg-2: #0e141c;
+        --panel: #131b25;
+        --panel-2: #18222f;
+        --line: #263242;
+        --line-soft: #1c2735;
+        --text: #e9eff6;
+        --muted: #8ea2b5;
+        --faint: #5f7285;
+        --green: #2fbf71;
+        --green-dim: rgba(47, 191, 113, .14);
+        --yellow: #f5b301;
+        --yellow-dim: rgba(245, 179, 1, .13);
+        --red: #e5484d;
+        --red-dim: rgba(229, 72, 77, .14);
+        --gray: #64798c;
+        --gray-dim: rgba(100, 121, 140, .16);
+        --accent: #ff8a1e;
+        --accent-dim: rgba(255, 138, 30, .13);
+        --num-font: "Barlow Semi Condensed", "Noto Sans SC", sans-serif;
+        --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #e8edf1;
+          --bg-2: #dfe6ec;
+          --panel: #ffffff;
+          --panel-2: #f2f5f8;
+          --line: #c3cfda;
+          --line-soft: #dde5ec;
+          --text: #15222f;
+          --muted: #54687c;
+          --faint: #8496a7;
+          --green-dim: rgba(24, 150, 84, .12);
+          --yellow-dim: rgba(214, 152, 0, .14);
+          --red-dim: rgba(214, 44, 49, .1);
+          --gray-dim: rgba(90, 110, 130, .14);
+          --accent-dim: rgba(230, 110, 0, .12);
+          --shadow: 0 10px 24px rgba(30, 50, 70, .12);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background:
+          radial-gradient(1100px 480px at 85% -80px, rgba(255, 138, 30, .07), transparent 60%),
+          linear-gradient(180deg, var(--bg-2), var(--bg) 260px);
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+      }
+      button { font-family: inherit; cursor: pointer; min-height: 2.25rem; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      ::selection { background: var(--accent); color: #16100a; }
+      .num { font-family: var(--num-font); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+        padding: 14px 20px;
+        background: linear-gradient(180deg, var(--panel-2), var(--bg-2));
+        border-bottom: 2px solid var(--accent);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
+        position: sticky; top: 0; z-index: 30;
+      }
+      .title-block { display: flex; align-items: center; gap: 14px; min-width: 0; }
+      .lamp-stack {
+        display: flex; flex-direction: column; gap: 4px; flex: none;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 7px;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35);
+      }
+      .lamp-stack span { width: 13px; height: 13px; border-radius: 50%; display: block; }
+      .lamp-r { background: var(--red); } .lamp-y { background: var(--yellow); } .lamp-g { background: var(--green); }
+      .lamp-stack span.off { opacity: .18; }
+      .lamp-r:not(.off) { box-shadow: 0 0 10px rgba(229, 72, 77, .85); }
+      .lamp-y:not(.off) { box-shadow: 0 0 10px rgba(245, 179, 1, .85); }
+      .lamp-g:not(.off) { box-shadow: 0 0 10px rgba(47, 191, 113, .85); }
+      h1 { font-size: clamp(20px, 3vw, 30px); margin: 0; font-weight: 900; letter-spacing: .04em; white-space: nowrap; }
+      .subtitle { color: var(--muted); font-size: 13px; margin-top: 3px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+      .subtitle::before { content: ""; width: 6px; height: 6px; border-radius: 1px; background: var(--accent); flex: none; }
+      .top-meta { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .clock {
+        text-align: right; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 8px; padding: 6px 14px 7px;
+      }
+      .clock .time { font-size: 28px; font-weight: 700; line-height: 1; }
+      .clock .date { color: var(--muted); font-size: 12px; margin-top: 3px; }
+      .shift-badge {
+        border: 1px solid var(--line); background: var(--panel);
+        padding: 9px 12px; border-radius: 8px; font-size: 13px; color: var(--muted);
+      }
+      .shift-badge b { color: var(--text); font-weight: 700; }
+      .line-status {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid var(--line); background: var(--panel);
+        padding: 9px 13px; border-radius: 8px; font-size: 13.5px; font-weight: 700;
+      }
+      .line-status .ls-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: none; }
+      .line-status.ok { color: var(--green); }
+      .line-status.ok .ls-dot { background: var(--green); box-shadow: 0 0 8px rgba(47, 191, 113, .8); }
+      .line-status.warn { color: var(--yellow); }
+      .line-status.warn .ls-dot { background: var(--yellow); box-shadow: 0 0 8px rgba(245, 179, 1, .8); }
+      .line-status.stop { color: var(--red); border-color: var(--red); }
+      .line-status.stop .ls-dot { background: var(--red); box-shadow: 0 0 8px rgba(229, 72, 77, .8); }
+      .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn {
+        border: 1px solid var(--line); background: var(--panel); color: var(--text);
+        border-radius: 6px; padding: 8px 14px; font-size: 14px; font-weight: 500;
+        display: inline-flex; align-items: center; gap: 7px; min-height: 38px;
+        transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+      }
+      .btn:hover { border-color: var(--faint); }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: #16100a; font-weight: 700; box-shadow: 0 4px 14px rgba(255, 138, 30, .22); }
+      .btn.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; box-shadow: 0 4px 14px rgba(229, 72, 77, .22); }
+      .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+      .btn.primary[aria-pressed="true"] { color: #16100a; }
+      .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+      .dot-live.paused { background: var(--gray); }
+
+      /* ---------- Alert banner ---------- */
+      .alert-banner {
+        display: none; align-items: center; gap: 14px;
+        margin: 14px 20px 0; padding: 12px 18px;
+        background-color: var(--red-dim);
+        background-image: repeating-linear-gradient(45deg, rgba(229, 72, 77, .07) 0 14px, transparent 14px 28px);
+        border: 1.5px solid var(--red); border-radius: 8px;
+        font-size: clamp(15px, 2vw, 19px); font-weight: 700;
+      }
+      .alert-banner.show { display: flex; }
+      .alert-banner .tri { flex: none; color: var(--red); display: flex; }
+      .alert-banner .elapsed { margin-left: auto; font-size: clamp(20px, 3vw, 30px); font-weight: 700; color: var(--red); white-space: nowrap; }
+      @media (prefers-reduced-motion: no-preference) {
+        .alert-banner.show { animation: bannerPulse 1.6s ease-in-out infinite; }
+        @keyframes bannerPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(229,72,77,0);} 50% { box-shadow: 0 0 0 5px rgba(229,72,77,.18);} }
+      }
+
+      /* ---------- KPI strip ---------- */
+      .kpis {
+        display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px;
+        padding: 14px 20px 4px;
+      }
+      .kpi {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line-soft); border-radius: 10px; padding: 14px 16px 12px;
+        position: relative; overflow: hidden;
+      }
+      .kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--line); }
+      .kpi.good::before { background: var(--green); }
+      .kpi.warn::before { background: var(--yellow); }
+      .kpi.bad::before { background: var(--red); }
+      .kpi .label { font-size: 12.5px; color: var(--muted); letter-spacing: .06em; font-weight: 500; }
+      .kpi .value { font-size: clamp(28px, 3.4vw, 42px); font-weight: 700; line-height: 1.15; }
+      .kpi .value small { font-size: .45em; color: var(--muted); font-weight: 500; margin-left: 2px; }
+      .kpi .sub { font-size: 12px; color: var(--faint); margin-top: 1px; }
+      .kpi.warn .value { color: var(--yellow); }
+      .kpi.bad .value { color: var(--red); }
+      .kpi.good .value { color: var(--green); }
+      .progress { height: 6px; background: var(--line-soft); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+      .progress i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s ease; }
+
+      /* ---------- Main grid ---------- */
+      .main {
+        display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px;
+        padding: 14px 20px 20px; align-items: start;
+      }
+      .panel { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+      .panel-head {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 13px 16px; border-bottom: 1px solid var(--line-soft);
+        background: var(--panel-2);
+      }
+      .panel-head h2 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: .03em; display: flex; align-items: center; gap: 9px; }
+      .panel-head h2::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); flex: none; }
+      .panel-head .hint { color: var(--faint); font-size: 12.5px; }
+      .panel-head .spacer { margin-left: auto; }
+      .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+      .legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+      /* ---------- Stations ---------- */
+      .stations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+      .station {
+        text-align: left; width: 100%;
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1.5px solid var(--line-soft); border-radius: 10px;
+        padding: 13px 14px; color: var(--text); position: relative;
+        display: flex; flex-direction: column; gap: 5px; min-height: 118px;
+        transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+      }
+      .station:hover { border-color: var(--faint); box-shadow: var(--shadow); }
+      @media (prefers-reduced-motion: no-preference) {
+        .station:hover { transform: translateY(-2px); }
+      }
+      .station .row1 { display: flex; align-items: center; gap: 8px; }
+      .station .op { font-family: var(--num-font); font-weight: 700; font-size: 19px; letter-spacing: .03em; color: var(--muted); }
+      .station .light { width: 15px; height: 15px; border-radius: 50%; margin-left: auto; flex: none; }
+      .station .name { font-size: 15.5px; font-weight: 700; }
+      .station .meta { font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .station .count { font-size: 24px; font-weight: 600; }
+      .station .count small { font-size: 12px; color: var(--faint); font-family: "Noto Sans SC", sans-serif; }
+      .station.st-run { border-top: 4px solid var(--green); }
+      .station.st-run .light { background: var(--green); box-shadow: 0 0 9px rgba(47, 191, 113, .75); }
+      .station.st-warn { border-top: 4px solid var(--yellow); background: var(--yellow-dim); }
+      .station.st-warn .light { background: var(--yellow); box-shadow: 0 0 9px rgba(245, 179, 1, .75); }
+      .station.st-stop { border-top: 4px solid var(--red); background: var(--red-dim); box-shadow: 0 0 0 1px rgba(229, 72, 77, .35), 0 10px 24px rgba(229, 72, 77, .14); }
+      .station.st-stop .light { background: var(--red); box-shadow: 0 0 9px rgba(229, 72, 77, .8); }
+      .station.st-idle { border-top: 4px solid var(--gray); opacity: .75; }
+      .station.st-idle .light { background: var(--gray); }
+      @media (prefers-reduced-motion: no-preference) {
+        .station.st-stop .light, .station.st-warn .light { animation: blink 1.1s steps(2, start) infinite; }
+        @keyframes blink { to { visibility: hidden; } }
+      }
+      .station .status-tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; }
+      .station .status-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+      .st-run .status-tag { background: var(--green-dim); color: var(--green); }
+      .st-warn .status-tag { background: var(--yellow-dim); color: var(--yellow); }
+      .st-stop .status-tag { background: var(--red-dim); color: var(--red); }
+      .st-idle .status-tag { background: var(--gray-dim); color: var(--muted); }
+
+      /* ---------- Chart ---------- */
+      .chart-wrap { padding: 8px 16px 16px; }
+      .chart-wrap svg { width: 100%; height: auto; display: block; }
+      .chart-legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); padding: 10px 16px 0; }
+      .chart-legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+
+      /* ---------- Andon events ---------- */
+      .events { display: flex; flex-direction: column; gap: 10px; padding: 14px; max-height: 560px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+      .events::-webkit-scrollbar { width: 8px; }
+      .events::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+      .events::-webkit-scrollbar-track { background: transparent; }
+      .event { border: 1.5px solid var(--line-soft); border-radius: 10px; padding: 12px 13px; background: var(--panel-2); box-shadow: 0 4px 14px rgba(0, 0, 0, .16); }
+      .event.lv-red { border-color: var(--red); background: var(--red-dim); }
+      .event.lv-yellow { border-color: var(--yellow); background: var(--yellow-dim); }
+      .event .e-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .event .e-type { font-weight: 900; font-size: 16px; }
+      .event .e-station { color: var(--muted); font-size: 13.5px; }
+      .event .e-timer {
+        margin-left: auto; font-size: 24px; font-weight: 700; line-height: 1.2;
+        background: var(--panel); border: 1px solid var(--line-soft); border-radius: 6px; padding: 2px 10px;
+      }
+      .event.lv-red .e-timer { color: var(--red); border-color: rgba(229, 72, 77, .45); }
+      .event.lv-yellow .e-timer { color: var(--yellow); border-color: rgba(245, 179, 1, .45); }
+      .badge { font-size: 11.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 99px; letter-spacing: .04em; }
+      .badge.wait { background: var(--red); color: #fff; }
+      .badge.doing { background: var(--yellow); color: #1d1600; }
+      .badge.esc { border: 1.5px solid var(--red); color: var(--red); background: transparent; }
+      .event .e-desc { font-size: 13.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+      .event .e-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .event .e-actions button { border-radius: 6px; padding: 7px 14px; font-size: 13.5px; font-weight: 700; border: 1px solid var(--line); background: var(--panel); color: var(--text); min-height: 38px; }
+      .event .e-actions .ack { background: var(--yellow); border-color: var(--yellow); color: #1d1600; }
+      .event .e-actions .done { background: var(--green); border-color: var(--green); color: #06130c; }
+      .empty { text-align: center; color: var(--faint); padding: 30px 10px; font-size: 14px; line-height: 1.7; }
+      .empty .big { font-size: 15px; color: var(--green); font-weight: 700; }
+
+      /* ---------- History ---------- */
+      .history { list-style: none; margin: 0; padding: 6px 16px 14px; }
+      .history li { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed var(--line-soft); font-size: 13.5px; }
+      .history li:last-child { border-bottom: none; }
+      .history .h-time { color: var(--faint); font-family: var(--num-font); font-size: 14px; flex: none; }
+      .history .h-main { flex: 1; min-width: 0; }
+      .history .h-dur { color: var(--muted); white-space: nowrap; font-size: 12.5px; text-align: right; }
+      .history .h-dur b { color: var(--text); font-family: var(--num-font); font-size: 14px; }
+
+      .side { display: flex; flex-direction: column; gap: 14px; }
+      .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+      footer { padding: 14px 20px 22px; margin: 0 20px; border-top: 1px solid var(--line-soft); color: var(--faint); font-size: 12.5px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+
+      /* ---------- Action sheet ---------- */
+      .sheet-backdrop {
+        position: fixed; inset: 0; background: rgba(4, 8, 12, .62); z-index: 50;
+        display: none; align-items: flex-end; justify-content: center;
+      }
+      .sheet-backdrop.open { display: flex; }
+      .sheet {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px 14px 0 0;
+        width: 100%; max-width: 560px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+        box-shadow: var(--shadow);
+      }
+      @media (min-width: 700px) { .sheet-backdrop { align-items: center; } .sheet { border-radius: 14px; } }
+      .sheet h3 { margin: 0 0 4px; font-size: 18px; }
+      .sheet p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+      .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .type-btn {
+        border: 1.5px solid var(--line); background: var(--panel-2); color: var(--text);
+        border-radius: 8px; padding: 13px 12px; font-size: 15.5px; font-weight: 700; text-align: left;
+        display: flex; align-items: center; gap: 9px; min-height: 52px;
+      }
+      .type-btn .swatch { width: 12px; height: 12px; }
+      .type-btn:hover { border-color: var(--accent); }
+      .sheet .cancel { width: 100%; margin-top: 12px; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 10px; font-size: 14.5px; min-height: 44px; }
+      .toast {
+        position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+        background: var(--panel); border: 1.5px solid var(--accent); color: var(--text);
+        padding: 11px 18px; border-radius: 8px; font-size: 14.5px; font-weight: 500;
+        opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; z-index: 60;
+        box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1180px) {
+        .kpis { grid-template-columns: repeat(3, 1fr); }
+        .main { grid-template-columns: 1fr; }
+        .events { max-height: none; }
+      }
+      @media (max-width: 640px) {
+        .topbar, .kpis, .main { padding-left: 12px; padding-right: 12px; }
+        .alert-banner { margin-left: 12px; margin-right: 12px; }
+        footer { padding-left: 0; padding-right: 0; margin-left: 12px; margin-right: 12px; }
+        .kpis { grid-template-columns: repeat(2, 1fr); }
+        .stations { grid-template-columns: repeat(2, 1fr); padding: 10px; gap: 8px; }
+        .station { min-height: 108px; padding: 10px; }
+        .clock .time { font-size: 24px; }
+        .top-meta { margin-left: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title-block">
+        <div class="lamp-stack" aria-hidden="true">
+          <span class="lamp-r" id="lampR"></span>
+          <span class="lamp-y" id="lampY"></span>
+          <span class="lamp-g" id="lampG"></span>
+        </div>
+        <div>
+          <h1>安灯 Andon 生产看板</h1>
+          <div class="subtitle">华骏电机 · 电驱动总装车间 — 二线（演示线体）</div>
+        </div>
+      </div>
+      <div class="top-meta">
+        <div class="shift-badge">班次 <b>白班 A 班</b> · 08:00–20:00</div>
+        <div class="line-status ok" id="lineStatus"><span class="ls-dot" aria-hidden="true"></span><span id="lineStatusText">产线运行正常</span></div>
+        <div class="clock">
+          <div class="time num" id="clockTime">--:--:--</div>
+          <div class="date" id="clockDate">—</div>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="simBtn" aria-pressed="true"><span class="dot-live" id="simDot"></span><span id="simLabel">模拟运行中</span></button>
+          <button class="btn danger" id="randomBtn">随机触发安灯</button>
+          <button class="btn" id="soundBtn" aria-pressed="false">报警声：关</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="alert-banner" id="alertBanner" role="alert">
+      <span class="tri" aria-hidden="true">
+        <svg width="26" height="24" viewBox="0 0 26 24" fill="none"><path d="M13 1.5 25 22.5H1L13 1.5Z" fill="currentColor" opacity=".22"/><path d="M13 1.5 25 22.5H1L13 1.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 9v5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="18.6" r="1.5" fill="currentColor"/></svg>
+      </span>
+      <span id="alertText">停线报警</span>
+      <span class="elapsed num" id="alertElapsed">00:00</span>
+    </div>
+
+    <section class="kpis" aria-label="生产关键指标">
+      <div class="kpi">
+        <div class="label">计划产量（本班）</div>
+        <div class="value num"><span id="kPlan">480</span><small>台</small></div>
+        <div class="sub">节拍 75 秒 / 台</div>
+      </div>
+      <div class="kpi">
+        <div class="label">实际产量</div>
+        <div class="value num"><span id="kActual">0</span><small>台</small></div>
+        <div class="progress"><i id="kProgress" style="width:0%"></i></div>
+      </div>
+      <div class="kpi" id="kpiRate">
+        <div class="label">计划达成率</div>
+        <div class="value num"><span id="kRate">0</span><small>%</small></div>
+        <div class="sub" id="kRateSub">与时间进度对比</div>
+      </div>
+      <div class="kpi">
+        <div class="label">设备稼动率</div>
+        <div class="value num"><span id="kOee">0</span><small>%</small></div>
+        <div class="sub">停机工位实时扣减</div>
+      </div>
+      <div class="kpi" id="kpiAndon">
+        <div class="label">当前安灯事件</div>
+        <div class="value num"><span id="kAndon">0</span><small>起</small></div>
+        <div class="sub" id="kAndonSub">本班累计 0 起</div>
+      </div>
+      <div class="kpi">
+        <div class="label">平均响应时间</div>
+        <div class="value num"><span id="kResp">—</span><small id="kRespUnit"></small></div>
+        <div class="sub">触发 → 班组长确认</div>
+      </div>
+    </section>
+
+    <div class="main">
+      <div class="stack">
+        <section class="panel" aria-label="工位状态">
+          <div class="panel-head">
+            <h2>工位状态</h2>
+            <span class="hint">点任意工位可拉安灯 / 处理事件</span>
+            <span class="spacer"></span>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--green)"></i>运行</span>
+              <span><i class="swatch" style="background:var(--yellow)"></i>呼叫处理中</span>
+              <span><i class="swatch" style="background:var(--red)"></i>停机待响应</span>
+              <span><i class="swatch" style="background:var(--gray)"></i>待机 / 换型</span>
+            </div>
+          </div>
+          <div class="stations" id="stations"></div>
+        </section>
+
+        <section class="panel" aria-label="分时产量">
+          <div class="panel-head">
+            <h2>分时产量</h2>
+            <span class="hint">每小时计划 vs 实际（台）</span>
+          </div>
+          <div class="chart-legend">
+            <span><i style="background:var(--gray)"></i>计划</span>
+            <span><i style="background:var(--accent)"></i>实际</span>
+          </div>
+          <div class="chart-wrap" id="chartWrap"></div>
+        </section>
+      </div>
+
+      <div class="side">
+        <section class="panel" aria-label="安灯事件">
+          <div class="panel-head">
+            <h2>安灯事件</h2>
+            <span class="hint">未响应满 60 秒升二级、150 秒升三级</span>
+          </div>
+          <div class="events" id="events"></div>
+        </section>
+
+        <section class="panel" aria-label="处理记录">
+          <div class="panel-head">
+            <h2>本班处理记录</h2>
+          </div>
+          <ul class="history" id="history"></ul>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      <span>演示数据：产量、事件与人员均为模拟，用于作品演示；模拟运行时产量与计时会自动推进。</span>
+      <span>响应流程：触发 → 班组长确认 → 处理完成，超时自动升级并通知主管。</span>
+    </footer>
+
+    <div class="sheet-backdrop" id="sheetBackdrop">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <h3 id="sheetTitle">拉安灯</h3>
+        <p id="sheetDesc">选择异常类型，事件会立即出现在右侧安灯列表并开始计时。</p>
+        <div class="type-grid" id="typeGrid"></div>
+        <button class="cancel" id="sheetCancel">取消</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------------- Demo data ---------------- */
+        var TYPES = {
+          equip:   { label: "设备故障", color: "var(--red)",    desc: "设备停机或参数异常，需要维修/工艺介入" },
+          material:{ label: "物料短缺", color: "var(--yellow)", desc: "线边物料不足或配送延迟，需要物料员补给" },
+          quality: { label: "质量异常", color: "var(--accent)", desc: "检测不合格或外观缺陷，需要质量确认" },
+          help:    { label: "人员求助", color: "var(--gray)",   desc: "工位人手不足或操作问题，需要班组长支援" }
+        };
+        var RESPONDERS = ["王班长", "李维修", "赵工艺", "刘质量", "陈物料"];
+
+        var stations = [
+          { op: "OP10",  name: "定子压装",     worker: "张伟", count: 341, status: "run" },
+          { op: "OP20",  name: "转子装配",     worker: "李强", count: 338, status: "run" },
+          { op: "OP30",  name: "减速器合箱",   worker: "王磊", count: 331, status: "warn" },
+          { op: "OP40",  name: "电机总成装配", worker: "刘洋", count: 336, status: "run" },
+          { op: "OP50",  name: "气密性测试",   worker: "陈静", count: 322, status: "stop" },
+          { op: "OP60",  name: "NVH 测试",     worker: "赵敏", count: 329, status: "run" },
+          { op: "OP70",  name: "高压绝缘测试", worker: "周杰", count: 327, status: "run" },
+          { op: "OP80",  name: "控制器装配",   worker: "吴涛", count: 325, status: "run" },
+          { op: "OP90",  name: "铭牌打印贴附", worker: "郑爽", count: 324, status: "run" },
+          { op: "OP100", name: "外观检查",     worker: "孙丽", count: 323, status: "run" },
+          { op: "OP110", name: "性能复测",     worker: "马超", count: 318, status: "idle" },
+          { op: "OP120", name: "包装下线",     worker: "胡军", count: 326, status: "run" }
+        ];
+        var STATUS_TEXT = { run: "运行中", warn: "呼叫处理中", stop: "停机待响应", idle: "换型待机" };
+
+        var now = Date.now();
+        var events = [
+          { id: 1, stationIdx: 4, type: "equip", startedAt: now - 227000, ackAt: null, responder: null, note: "气密检测仪压力曲线异常，保压阶段压降超限，设备自动停机。" },
+          { id: 2, stationIdx: 2, type: "material", startedAt: now - 502000, ackAt: now - 431000, responder: "王班长", note: "减速器壳体线边库存告罄，AGV 配送排队中，已催单。" }
+        ];
+        var nextEventId = 3;
+        var history = [
+          { time: "09:12", station: "OP70 高压绝缘测试", type: "质量异常", respSec: 48, fixSec: 265, who: "刘质量" },
+          { time: "08:47", station: "OP20 转子装配", type: "人员求助", respSec: 35, fixSec: 142, who: "王班长" },
+          { time: "08:21", station: "OP100 外观检查", type: "物料短缺", respSec: 61, fixSec: 388, who: "陈物料" }
+        ];
+
+        var plan = 480;
+        var actual = 326;
+        var totalToday = 5;
+        var responseSecs = [48, 35, 61, 71];
+        var hours = [
+          { h: "08时", plan: 48, actual: 47 }, { h: "09时", plan: 48, actual: 45 },
+          { h: "10时", plan: 48, actual: 44 }, { h: "11时", plan: 48, actual: 46 },
+          { h: "13时", plan: 48, actual: 43 }, { h: "14时", plan: 48, actual: 41 },
+          { h: "15时", plan: 48, actual: 38 }, { h: "16时", plan: 48, actual: 22 },
+          { h: "17时", plan: 48, actual: 0 },  { h: "18时", plan: 48, actual: 0 }
+        ];
+        var currentHourIdx = 7;
+
+        /* Demo scenario clock: the board shows a shift in progress
+           (16:24 into the 08:00–20:00 day shift) so the hourly chart,
+           history times and KPIs all tell the same story. It advances
+           in real time from page load. */
+        var loadReal = Date.now();
+        var scenarioEpoch = (function () {
+          var d = new Date();
+          d.setHours(16, 24, 30, 0);
+          return d.getTime();
+        })();
+        function scenarioNow() { return new Date(scenarioEpoch + (Date.now() - loadReal)); }
+
+        var simRunning = true;
+        var soundOn = false;
+        var audioCtx = null;
+
+        /* ---------------- Helpers ---------------- */
+        function $(id) { return document.getElementById(id); }
+        function fmt(sec) {
+          sec = Math.max(0, Math.floor(sec));
+          var m = Math.floor(sec / 60), s = sec % 60;
+          return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+        }
+        function fmtDur(sec) {
+          if (sec < 60) return sec + " 秒";
+          return Math.floor(sec / 60) + " 分 " + (sec % 60) + " 秒";
+        }
+        function escLevel(ev, t) {
+          if (ev.ackAt) return 1;
+          var waited = (t - ev.startedAt) / 1000;
+          if (waited >= 150) return 3;
+          if (waited >= 60) return 2;
+          return 1;
+        }
+        var toastTimer = null;
+        function toast(msg) {
+          var el = $("toast");
+          el.textContent = msg;
+          el.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3200);
+        }
+        function beep() {
+          if (!soundOn) return;
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var t0 = audioCtx.currentTime;
+            [880, 660].forEach(function (freq, i) {
+              var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+              o.type = "square"; o.frequency.value = freq;
+              g.gain.setValueAtTime(0.0001, t0 + i * 0.22);
+              g.gain.exponentialRampToValueAtTime(0.12, t0 + i * 0.22 + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.22 + 0.2);
+              o.connect(g); g.connect(audioCtx.destination);
+              o.start(t0 + i * 0.22); o.stop(t0 + i * 0.22 + 0.22);
+            });
+          } catch (e) { /* audio unavailable */ }
+        }
+
+        /* ---------------- Render: stations ---------------- */
+        function renderStations() {
+          var wrap = $("stations");
+          wrap.innerHTML = "";
+          stations.forEach(function (st, i) {
+            var b = document.createElement("button");
+            b.className = "station st-" + st.status;
+            b.setAttribute("aria-label", st.op + " " + st.name + "，" + STATUS_TEXT[st.status]);
+            b.innerHTML =
+              '<span class="row1"><span class="op">' + st.op + '</span><span class="light" aria-hidden="true"></span></span>' +
+              '<span class="name">' + st.name + '</span>' +
+              '<span class="status-tag">' + STATUS_TEXT[st.status] + '</span>' +
+              '<span class="meta"><span>操作员 ' + st.worker + '</span><span class="count num">' + st.count + '<small> 台</small></span></span>';
+            b.addEventListener("click", function () { onStationClick(i); });
+            wrap.appendChild(b);
+          });
+        }
+
+        /* ---------------- Render: events ---------------- */
+        function activeEventFor(idx) {
+          for (var i = 0; i < events.length; i++) if (events[i].stationIdx === idx) return events[i];
+          return null;
+        }
+        function renderEvents() {
+          var wrap = $("events");
+          var t = Date.now();
+          if (!events.length) {
+            wrap.innerHTML = '<div class="empty"><div class="big">产线运行正常</div>当前没有未处理的安灯事件<br/>点任意工位或「随机触发安灯」可以演示一次呼叫</div>';
+          } else {
+            wrap.innerHTML = "";
+            var sorted = events.slice().sort(function (a, b) { return a.startedAt - b.startedAt; });
+            sorted.forEach(function (ev) {
+              var st = stations[ev.stationIdx];
+              var type = TYPES[ev.type];
+              var lvl = escLevel(ev, t);
+              var card = document.createElement("div");
+              card.className = "event " + (ev.ackAt ? "lv-yellow" : "lv-red");
+              var badges = ev.ackAt
+                ? '<span class="badge doing">处理中 · ' + ev.responder + '</span>'
+                : '<span class="badge wait">待响应</span>' + (lvl > 1 ? '<span class="badge esc">已升级 ' + lvl + ' 级</span>' : '');
+              var actions = ev.ackAt
+                ? '<button class="done" data-act="resolve" data-id="' + ev.id + '">处理完成</button>'
+                : '<button class="ack" data-act="ack" data-id="' + ev.id + '">确认响应</button>';
+              card.innerHTML =
+                '<div class="e-row"><span class="e-type" style="color:' + type.color + '">' + type.label + '</span>' +
+                '<span class="e-station">' + st.op + ' ' + st.name + ' · ' + st.worker + '</span>' +
+                '<span class="e-timer num" data-timer="' + ev.id + '">' + fmt((t - ev.startedAt) / 1000) + '</span></div>' +
+                '<div class="e-row" style="margin-top:7px">' + badges + '</div>' +
+                '<div class="e-desc">' + ev.note + '</div>' +
+                '<div class="e-actions">' + actions + '</div>';
+              wrap.appendChild(card);
+            });
+          }
+          wrap.querySelectorAll("button[data-act]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = parseInt(btn.getAttribute("data-id"), 10);
+              if (btn.getAttribute("data-act") === "ack") ackEvent(id);
+              else resolveEvent(id);
+            });
+          });
+          renderBannerAndKpis(t);
+        }
+
+        function renderBannerAndKpis(t) {
+          t = t || Date.now();
+          var waiting = events.filter(function (e) { return !e.ackAt; });
+          var banner = $("alertBanner");
+          if (waiting.length) {
+            var first = waiting.slice().sort(function (a, b) { return a.startedAt - b.startedAt; })[0];
+            var st = stations[first.stationIdx];
+            banner.classList.add("show");
+            $("alertText").textContent = "停线报警：" + st.op + " " + st.name + " · " + TYPES[first.type].label + "，等待响应" + (waiting.length > 1 ? "（共 " + waiting.length + " 起待响应）" : "");
+            $("alertElapsed").textContent = fmt((t - first.startedAt) / 1000);
+            $("lampR").classList.remove("off"); $("lampY").classList.add("off"); $("lampG").classList.add("off");
+          } else if (events.length) {
+            banner.classList.remove("show");
+            $("lampR").classList.add("off"); $("lampY").classList.remove("off"); $("lampG").classList.add("off");
+          } else {
+            banner.classList.remove("show");
+            $("lampR").classList.add("off"); $("lampY").classList.add("off"); $("lampG").classList.remove("off");
+          }
+          var ls = $("lineStatus");
+          if (waiting.length) {
+            ls.className = "line-status stop";
+            $("lineStatusText").textContent = "停线待响应 · " + waiting.length + " 起";
+          } else if (events.length) {
+            ls.className = "line-status warn";
+            $("lineStatusText").textContent = "异常处理中 · " + events.length + " 起";
+          } else {
+            ls.className = "line-status ok";
+            $("lineStatusText").textContent = "产线运行正常";
+          }
+
+          $("kActual").textContent = actual;
+          $("kProgress").style.width = Math.min(100, actual / plan * 100) + "%";
+          var rate = Math.round(actual / plan * 100);
+          $("kRate").textContent = rate;
+          var sn = scenarioNow();
+          var elapsedMin = Math.max(0, Math.min(720, (sn.getHours() * 60 + sn.getMinutes()) - 8 * 60));
+          var expected = Math.round(plan * elapsedMin / 720);
+          var diff = actual - expected;
+          $("kpiRate").className = "kpi " + (diff >= 0 ? "good" : diff >= -20 ? "warn" : "bad");
+          $("kRateSub").textContent = diff >= 0
+            ? "超时间进度 " + diff + " 台（应达 " + expected + " 台）"
+            : "落后时间进度 " + (-diff) + " 台（应达 " + expected + " 台）";
+          var stopped = stations.filter(function (s) { return s.status === "stop"; }).length;
+          var warned = stations.filter(function (s) { return s.status === "warn"; }).length;
+          var oee = Math.max(0, Math.round(92 - stopped * 9 - warned * 3));
+          $("kOee").textContent = oee;
+          $("kAndon").textContent = events.length;
+          $("kpiAndon").className = "kpi " + (waiting.length ? "bad" : events.length ? "warn" : "");
+          $("kAndonSub").textContent = "本班累计 " + totalToday + " 起 · 待响应 " + waiting.length + " 起";
+          if (responseSecs.length) {
+            var avg = Math.round(responseSecs.reduce(function (a, b) { return a + b; }, 0) / responseSecs.length);
+            $("kResp").textContent = avg;
+            $("kRespUnit").textContent = "秒";
+          }
+        }
+
+        /* ---------------- Render: chart ---------------- */
+        function renderChart() {
+          var W = 720, H = 210, base = 178, maxV = 60;
+          var bw = 20, plotX = 42, plotW = W - plotX - 10;
+          var groupW = plotW / hours.length;
+          var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="分时产量柱状图">';
+          [0, 20, 40, 60].forEach(function (v) {
+            var y = base - v / maxV * 140;
+            s += '<line x1="34" y1="' + y + '" x2="' + (W - 6) + '" y2="' + y + '" stroke="var(--line-soft)" stroke-width="1"' + (v === 0 ? '' : ' stroke-dasharray="3 4"') + '/>' +
+                 '<text x="28" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="var(--faint)" font-family="var(--num-font)">' + v + '</text>';
+          });
+          s += '<line x1="34" y1="' + base + '" x2="' + (W - 6) + '" y2="' + base + '" stroke="var(--line)" stroke-width="1.5"/>';
+          hours.forEach(function (d, i) {
+            var cx = plotX + i * groupW + (groupW - (bw * 2 + 4)) / 2;
+            var ph = d.plan / maxV * 140, ah = d.actual / maxV * 140;
+            s += '<rect x="' + cx + '" y="' + (base - ph) + '" width="' + bw + '" height="' + ph + '" rx="2" fill="var(--gray)" opacity=".55"/>';
+            s += '<rect x="' + (cx + bw + 4) + '" y="' + (base - ah) + '" width="' + bw + '" height="' + ah + '" rx="2" fill="var(--accent)"/>';
+            if (d.actual > 0) s += '<text x="' + (cx + bw + 4 + bw / 2) + '" y="' + (base - ah - 5) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)" font-family="var(--num-font)">' + d.actual + '</text>';
+            s += '<text x="' + (cx + (bw * 2 + 4) / 2) + '" y="' + (base + 18) + '" text-anchor="middle" font-size="11.5" fill="var(--muted)">' + d.h + '</text>';
+          });
+          s += "</svg>";
+          $("chartWrap").innerHTML = s;
+        }
+
+        /* ---------------- Render: history ---------------- */
+        function renderHistory() {
+          var ul = $("history");
+          ul.innerHTML = "";
+          history.slice(0, 6).forEach(function (h) {
+            var li = document.createElement("li");
+            li.innerHTML = '<span class="h-time">' + h.time + '</span>' +
+              '<span class="h-main"><b>' + h.type + '</b> · ' + h.station + '<br/><span style="color:var(--faint)">' + h.who + ' 处理</span></span>' +
+              '<span class="h-dur">响应 <b>' + h.respSec + 's</b><br/>处理 <b>' + fmt(h.fixSec) + '</b></span>';
+            ul.appendChild(li);
+          });
+        }
+
+        /* ---------------- Actions ---------------- */
+        function triggerEvent(stationIdx, typeKey) {
+          if (activeEventFor(stationIdx)) { toast("该工位已有未处理事件"); return; }
+          var notes = {
+            equip: "设备运行参数异常，工位自动停机，等待维修确认。",
+            material: "线边物料即将耗尽，已发起配送呼叫。",
+            quality: "抽检发现异常，需要质量人员到场确认。",
+            help: "工位操作需要支援，请求班组长到场协助。"
+          };
+          events.push({ id: nextEventId++, stationIdx: stationIdx, type: typeKey, startedAt: Date.now(), ackAt: null, responder: null, note: notes[typeKey] });
+          totalToday++;
+          stations[stationIdx].status = typeKey === "equip" ? "stop" : "warn";
+          renderStations(); renderEvents();
+          beep();
+          toast(stations[stationIdx].op + " " + stations[stationIdx].name + " 已拉安灯：" + TYPES[typeKey].label);
+        }
+        function ackEvent(id) {
+          for (var i = 0; i < events.length; i++) {
+            if (events[i].id === id) {
+              events[i].ackAt = Date.now();
+              events[i].responder = RESPONDERS[Math.floor(Math.random() * RESPONDERS.length)];
+              responseSecs.push(Math.round((events[i].ackAt - events[i].startedAt) / 1000));
+              if (stations[events[i].stationIdx].status === "stop") stations[events[i].stationIdx].status = "warn";
+              toast(events[i].responder + " 已响应，前往 " + stations[events[i].stationIdx].op + " 处理");
+              break;
+            }
+          }
+          renderStations(); renderEvents();
+        }
+        function resolveEvent(id) {
+          for (var i = 0; i < events.length; i++) {
+            if (events[i].id === id) {
+              var ev = events[i], t = Date.now();
+              var d = scenarioNow();
+              history.unshift({
+                time: (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(),
+                station: stations[ev.stationIdx].op + " " + stations[ev.stationIdx].name,
+                type: TYPES[ev.type].label,
+                respSec: ev.ackAt ? Math.round((ev.ackAt - ev.startedAt) / 1000) : Math.round((t - ev.startedAt) / 1000),
+                fixSec: Math.round((t - ev.startedAt) / 1000),
+                who: ev.responder || "王班长"
+              });
+              stations[ev.stationIdx].status = "run";
+              events.splice(i, 1);
+              toast("安灯事件处理完成，工位恢复运行");
+              break;
+            }
+          }
+          renderStations(); renderEvents(); renderHistory();
+        }
+
+        /* ---------------- Station click / sheet ---------------- */
+        var sheetStation = null;
+        function onStationClick(idx) {
+          var ev = activeEventFor(idx);
+          if (ev) {
+            document.querySelector(".events").scrollIntoView({ behavior: "smooth", block: "start" });
+            toast(stations[idx].op + " 已有进行中的安灯事件，请在右侧列表处理");
+            return;
+          }
+          sheetStation = idx;
+          $("sheetTitle").textContent = "拉安灯 — " + stations[idx].op + " " + stations[idx].name;
+          var grid = $("typeGrid");
+          grid.innerHTML = "";
+          Object.keys(TYPES).forEach(function (key) {
+            var b = document.createElement("button");
+            b.className = "type-btn";
+            b.innerHTML = '<i class="swatch" style="background:' + TYPES[key].color + '"></i>' + TYPES[key].label;
+            b.addEventListener("click", function () {
+              closeSheet();
+              triggerEvent(sheetStation, key);
+            });
+            grid.appendChild(b);
+          });
+          $("sheetBackdrop").classList.add("open");
+        }
+        function closeSheet() { $("sheetBackdrop").classList.remove("open"); }
+        $("sheetCancel").addEventListener("click", closeSheet);
+        $("sheetBackdrop").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+        /* ---------------- Controls ---------------- */
+        $("simBtn").addEventListener("click", function () {
+          simRunning = !simRunning;
+          this.setAttribute("aria-pressed", simRunning ? "true" : "false");
+          $("simLabel").textContent = simRunning ? "模拟运行中" : "模拟已暂停";
+          $("simDot").classList.toggle("paused", !simRunning);
+          toast(simRunning ? "模拟已恢复：产量与计时继续推进" : "模拟已暂停：产量与自动事件停止推进");
+        });
+        $("randomBtn").addEventListener("click", function () {
+          var free = stations.map(function (s, i) { return i; }).filter(function (i) { return !activeEventFor(i) && stations[i].status !== "idle"; });
+          if (!free.length) { toast("所有工位都已有事件或处于待机"); return; }
+          var idx = free[Math.floor(Math.random() * free.length)];
+          var keys = Object.keys(TYPES);
+          triggerEvent(idx, keys[Math.floor(Math.random() * keys.length)]);
+        });
+        $("soundBtn").addEventListener("click", function () {
+          soundOn = !soundOn;
+          this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+          this.textContent = "报警声：" + (soundOn ? "开" : "关");
+          if (soundOn) beep();
+        });
+
+        /* ---------------- Clock ---------------- */
+        function tickClock() {
+          var d = scenarioNow();
+          function p(n) { return (n < 10 ? "0" : "") + n; }
+          $("clockTime").textContent = p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+          var wk = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()];
+          $("clockDate").textContent = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + wk;
+        }
+
+        /* ---------------- Loops ---------------- */
+        setInterval(tickClock, 1000);
+        setInterval(function () { // 1s: timers + banner
+          var t = Date.now();
+          document.querySelectorAll("[data-timer]").forEach(function (el) {
+            var id = parseInt(el.getAttribute("data-timer"), 10);
+            for (var i = 0; i < events.length; i++) if (events[i].id === id) el.textContent = fmt((t - events[i].startedAt) / 1000);
+          });
+          // escalation badges need re-render when crossing thresholds
+          var needRender = events.some(function (ev) {
+            if (ev.ackAt) return false;
+            var w = (t - ev.startedAt) / 1000;
+            return Math.abs(w - 60) < 1 || Math.abs(w - 150) < 1;
+          });
+          if (needRender) renderEvents(); else renderBannerAndKpis(t);
+        }, 1000);
+        setInterval(function () { // 2.5s: production simulation
+          if (!simRunning) return;
+          var running = stations.filter(function (s) { return s.status === "run"; });
+          running.forEach(function (st) { if (Math.random() < 0.55) st.count += 1; });
+          if (stations[11].status === "run" && Math.random() < 0.6) {
+            actual += 1;
+            hours[currentHourIdx].actual += 1;
+            renderChart();
+          }
+          renderStations();
+          renderBannerAndKpis();
+        }, 2500);
+        setInterval(function () { // occasional auto event while simulating
+          if (!simRunning) return;
+          if (events.length >= 3) return;
+          if (Math.random() < 0.35) $("randomBtn").click();
+        }, 45000);
+
+        /* ---------------- Init ---------------- */
+        tickClock();
+        renderStations();
+        renderEvents();
+        renderChart();
+        renderHistory();
+      })();
+    </script>
+  </body>
+</html>
